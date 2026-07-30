@@ -15,9 +15,19 @@ and posts **Ctrl+← / Ctrl+→** — the built-in Mission Control
 "Move left/right a space" shortcuts. Works with mouse wheels (one notch per
 Space, with a cooldown so a fast flick doesn't skip several) and trackpads.
 
+## Requirements
+
+- macOS (tested on macOS 15; anything reasonably recent should work)
+- Xcode Command Line Tools for the Swift compiler — `xcode-select --install`
+  if you don't have them
+- No other dependencies
+
 ## Install
 
 ```sh
+git clone https://github.com/Marcus-TG/niri-scroll-on-mac.git
+cd niri-scroll-on-mac
+make cert     # optional but recommended, see "Code signing" below
 make install
 ```
 
@@ -62,6 +72,7 @@ Thresholds and the switch cooldown are constants in `Sources/main.swift`
 | `make status` | Show launchd status |
 | `make logs` | Tail the log (`~/Library/Logs/niri-scroll.log`) |
 | `make uninstall` | Stop and remove binary + LaunchAgent |
+| `make cert` | One-time: create the self-signed signing certificate |
 
 ## Code signing
 
@@ -72,14 +83,12 @@ identity across rebuilds, so the Accessibility grant survives `make install`.
 To create it (one time):
 
 ```sh
-openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 3650 \
-  -nodes -subj "/CN=niri-scroll signing" \
-  -addext "extendedKeyUsage=codeSigning" -addext "keyUsage=digitalSignature"
-openssl pkcs12 -export -out cert.p12 -inkey key.pem -in cert.pem \
-  -passout pass:nirisign -name "niri-scroll signing"
-security import cert.p12 -k ~/Library/Keychains/login.keychain-db \
-  -P nirisign -T /usr/bin/codesign
+make cert
 ```
+
+With ad-hoc signing every rebuild changes the binary's identity, and you have
+to remove and re-add `niri-scroll` in the Accessibility list each time — it
+still works, it's just annoying.
 
 ## Troubleshooting
 
@@ -94,3 +103,7 @@ security import cert.p12 -k ~/Library/Keychains/login.keychain-db \
 - **Conflicts** — if you use the system Accessibility zoom "scroll gesture
   with modifier key" set to ⌘, the two will fight; pick a different modifier
   for zoom.
+
+## License
+
+[MIT](LICENSE)

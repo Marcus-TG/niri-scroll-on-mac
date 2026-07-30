@@ -37,4 +37,22 @@ logs:
 clean:
 	rm -rf build
 
-.PHONY: build install restart uninstall status logs clean
+# One-time: create the self-signed "niri-scroll signing" cert in the login
+# keychain so the Accessibility grant survives rebuilds (see README).
+cert:
+	@if security find-certificate -c "niri-scroll signing" >/dev/null 2>&1; then \
+		echo "Certificate 'niri-scroll signing' already exists."; \
+	else \
+		tmp=$$(mktemp -d); \
+		openssl req -x509 -newkey rsa:2048 -keyout $$tmp/key.pem -out $$tmp/cert.pem -days 3650 \
+			-nodes -subj "/CN=niri-scroll signing" \
+			-addext "extendedKeyUsage=codeSigning" -addext "keyUsage=digitalSignature" && \
+		openssl pkcs12 -export -out $$tmp/cert.p12 -inkey $$tmp/key.pem -in $$tmp/cert.pem \
+			-passout pass:nirisign -name "niri-scroll signing" && \
+		security import $$tmp/cert.p12 -k $(HOME)/Library/Keychains/login.keychain-db \
+			-P nirisign -T /usr/bin/codesign; \
+		rm -rf $$tmp; \
+		echo "Certificate created. Run 'make install' to sign with it."; \
+	fi
+
+.PHONY: build install restart uninstall status logs clean cert
